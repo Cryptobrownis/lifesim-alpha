@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101722">
+  <meta name="description" content="Life Simulator — jalani hidup virtual, bangun karier, atur uang, dan jaga keseimbangan hidup.">
+  <title>Life Simulator — Pixel Life</title>
+  <style>
+    :root {
+      --bg: #101722;
+      --panel: #192536;
+      --panel-2: #223249;
+      --line: #34465d;
+      --text: #f4f2e9;
+      --muted: #aab7c7;
+      --mint: #9be7b0;
+      --mint-dark: #4e9c72;
+      --gold: #ffd166;
+      --pink: #ff8e9e;
+      --blue: #83c8ff;
+      --purple: #c2a2ff;
+      --shadow: #080d14;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: max(14px, env(safe-area-inset-top)) 12px max(22px, env(safe-area-inset-bottom));
+      background: radial-gradient(circle at top, #25354a 0, var(--bg) 45%);
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+    button { font: inherit; }
+    .app { width: min(100%, 620px); margin: 0 auto; }
+    .topbar { display:flex; justify-content:space-between; align-items:center; gap:10px; margin: 4px 2px 14px; }
+    .logo { margin:0; color:var(--mint); font-size:clamp(19px, 5vw, 27px); letter-spacing:1px; text-shadow:3px 3px #315c50; }
+    .topbar-tools { display:flex; align-items:center; gap:7px; }
+    .version { color:var(--gold); border:1px solid #8c7440; padding:6px 8px; border-radius:4px; font-size:10px; white-space:nowrap; }
+    .music-btn { min-height:40px; padding:8px 10px; color:var(--text); background:#30435a; border:1px solid #526780; border-radius:6px; font-size:10px; font-weight:700; cursor:pointer; touch-action:manipulation; }
+    .music-btn[aria-pressed="true"] { color:#14231a; background:var(--mint); border-color:var(--mint-dark); }
+    button, .action-btn { -webkit-tap-highlight-color:transparent; }
+    .card { background:linear-gradient(180deg, #1d2a3d, var(--panel)); border:2px solid var(--line); border-radius:10px; padding:14px; box-shadow:0 5px 0 var(--shadow); margin-bottom:12px; }
+    .hero { display:grid; grid-template-columns: minmax(98px, 126px) 1fr; gap:13px; align-items:center; }
+    .avatar {
+      aspect-ratio:1; display:grid; place-items:center; border:3px solid #51647c; border-radius:8px;
+      background:repeating-linear-gradient(0deg,#253a4d 0 12px,#203348 12px 24px);
+      font-size:clamp(48px, 15vw, 70px); text-shadow:3px 4px #1118; position:relative; overflow:hidden;
+    }
+    .avatar::after { content:"PLAYER 01"; position:absolute; bottom:5px; left:0; right:0; text-align:center; font-size:8px; color:#d9e4e9; letter-spacing:1px; }
+    .eyebrow { color:var(--muted); font-size:10px; letter-spacing:1.5px; text-transform:uppercase; }
+    .person-name { margin:5px 0 4px; font-size:20px; color:var(--gold); }
+    .job { margin:0 0 10px; font-size:12px; color:var(--mint); }
+    .info-line { display:flex; justify-content:space-between; gap:8px; color:var(--muted); font-size:10px; margin-top:6px; }
+    .info-line strong { color:var(--text); font-weight:700; }
+    .section-title { display:flex; justify-content:space-between; align-items:center; gap:8px; margin:0 0 12px; font-size:13px; letter-spacing:1px; color:var(--mint); }
+    .section-title small { color:var(--muted); font-size:10px; letter-spacing:0; font-weight:400; }
+    .stats { display:grid; grid-template-columns:1fr 1fr; gap:12px 14px; }
+    .stat-head { display:flex; justify-content:space-between; gap:8px; font-size:10px; color:var(--muted); margin-bottom:5px; }
+    .stat-head b { color:var(--text); font-size:11px; }
+    .track { height:9px; background:#0c1420; border:1px solid #40516a; border-radius:2px; overflow:hidden; }
+    .fill { height:100%; width:50%; background:var(--mint); transition:width .2s ease; }
+    .fill.health { background:var(--pink); }
+    .fill.energy { background:var(--gold); }
+    .fill.happy { background:var(--purple); }
+    .fill.hunger { background:var(--blue); }
+    .fill.intel { background:#7dd8d1; }
+    .money-row { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+    .money-label { color:var(--muted); font-size:10px; letter-spacing:1px; }
+    .money-value { font-size:clamp(22px,6vw,30px); color:var(--gold); font-weight:bold; }
+    .money-note { color:var(--muted); font-size:10px; text-align:right; }
+    .day-row { display:grid; grid-template-columns:1fr auto; align-items:center; gap:10px; }
+    .day-number { color:var(--text); font-size:18px; margin-top:3px; }
+    .action-pips { display:flex; gap:5px; justify-content:flex-end; }
+    .pip { width:13px; height:13px; border:2px solid #718198; background:#101824; border-radius:2px; }
+    .pip.used { background:var(--mint); border-color:var(--mint-dark); }
+    .actions { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+    .action-btn { min-height:92px; padding:11px; text-align:left; border:2px solid #43566d; border-radius:7px; color:var(--text); background:linear-gradient(180deg,#2a3c53,#203047); box-shadow:0 4px 0 #0a111a; cursor:pointer; touch-action:manipulation; transition:transform .08s, filter .15s; }
+    .action-btn:active { transform:translateY(3px); box-shadow:0 1px 0 #0a111a; }
+    .action-btn:disabled { opacity:.42; cursor:not-allowed; filter:grayscale(.5); }
+    .action-btn .action-icon { font-size:23px; display:block; margin-bottom:7px; }
+    .action-btn strong { display:block; font-size:12px; margin-bottom:4px; }
+    .action-btn small { display:block; color:var(--muted); font-size:9px; line-height:1.4; }
+    .action-btn.work { border-color:#987c42; }
+    .action-btn.study { border-color:#597ca1; }
+    .action-btn.social { border-color:#886b9e; }
+    .action-btn.exercise { border-color:#598b70; }
+    .action-btn.eat { border-color:#9c6a64; }
+    .action-btn.rest { border-color:#6d829b; }
+    .bottom-buttons { display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-top:12px; }
+    .main-btn, .sub-btn { border:0; border-radius:6px; padding:13px 10px; font-weight:bold; font-size:11px; cursor:pointer; touch-action:manipulation; }
+    .main-btn { color:#14231a; background:var(--mint); box-shadow:0 4px 0 var(--mint-dark); }
+    .sub-btn { color:var(--text); background:#30435a; box-shadow:0 4px 0 #152337; }
+    button:focus-visible { outline:3px solid var(--gold); outline-offset:3px; }
+    .log { display:flex; flex-direction:column; gap:8px; max-height:190px; overflow:auto; padding-right:3px; }
+    .log-item { display:grid; grid-template-columns:27px 1fr; gap:8px; align-items:start; color:#dce5ed; font-size:10px; line-height:1.5; }
+    .log-icon { width:25px; height:25px; display:grid; place-items:center; background:#101a27; border:1px solid #394c63; border-radius:4px; font-size:13px; }
+    .log-item time { display:block; color:#8699ad; font-size:9px; margin-bottom:2px; }
+    .footer { color:#8797a9; font-size:9px; line-height:1.6; text-align:center; padding:5px 8px 10px; }
+    .modal-backdrop { position:fixed; inset:0; z-index:5; display:grid; place-items:center; padding:18px; background:#060b12d9; }
+    .modal { width:min(100%,420px); text-align:center; background:#1c2a3d; border:2px solid #526780; border-radius:10px; padding:22px; box-shadow:0 8px 0 #070c13; }
+    .modal[hidden], .modal-backdrop[hidden] { display:none; }
+    .modal-icon { font-size:42px; }
+    .modal h2 { color:var(--mint); font-size:19px; }
+    .modal p { color:#c0cbd7; font-size:11px; line-height:1.7; }
+    .modal .main-btn { width:100%; margin-top:8px; }
+    @media (max-width:420px) {
+      body { padding-left:9px; padding-right:9px; }
+      .topbar { align-items:flex-start; flex-wrap:wrap; }
+      .topbar-tools { margin-left:auto; }
+      .music-btn { min-height:44px; }
+      .action-btn { min-height:96px; }
+      .main-btn, .sub-btn { min-height:46px; }
+    }
+    @media (max-width:370px) { .hero { grid-template-columns:88px 1fr; } .card { padding:11px; } .action-btn { min-height:90px; } .action-btn small { font-size:8px; } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior:auto !important; transition:none !important; } }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <h1 class="logo">LIFE.SIM</h1>
+      <div class="topbar-tools">
+        <div class="version">PIXEL LIFE v1.1</div>
+        <button class="music-btn" id="musicBtn" type="button" aria-pressed="false" aria-label="Aktifkan musik klasik">♫ MUSIK OFF</button>
+      </div>
+    </header>
+
+    <section class="card hero" aria-label="Profil karakter">
+      <div class="avatar" id="avatar">🧑🏻</div>
+      <div>
+        <div class="eyebrow">Your virtual life</div>
+        <h2 class="person-name" id="playerName">Alex</h2>
+        <p class="job" id="jobTitle">🌱 Pencari kerja</p>
+        <div class="info-line"><span>Usia</span><strong id="age">18 tahun</strong></div>
+        <div class="info-line"><span>Pendidikan</span><strong id="education">SMA</strong></div>
+        <div class="info-line"><span>Pengalaman kerja</span><strong id="experience">0 XP</strong></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="section-title">STATUS KARAKTER <small>Jaga semuanya seimbang</small></h2>
+      <div class="stats">
+        <div><div class="stat-head"><span>❤️ Kesehatan</span><b id="healthValue">100</b></div><div class="track"><div class="fill health" id="healthBar"></div></div></div>
+        <div><div class="stat-head"><span>⚡ Energi</span><b id="energyValue">80</b></div><div class="track"><div class="fill energy" id="energyBar"></div></div></div>
+        <div><div class="stat-head"><span>😊 Bahagia</span><b id="happyValue">70</b></div><div class="track"><div class="fill happy" id="happyBar"></div></div></div>
+        <div><div class="stat-head"><span>🍗 Kenyang</span><b id="hungerValue">75</b></div><div class="track"><div class="fill hunger" id="hungerBar"></div></div></div>
+        <div><div class="stat-head"><span>🧠 Pengetahuan</span><b id="intelValue">20</b></div><div class="track"><div class="fill intel" id="intelBar"></div></div></div>
+        <div><div class="stat-head"><span>💪 Kebugaran</span><b id="fitnessValue">20</b></div><div class="track"><div class="fill" id="fitnessBar" style="background:#8fd69b"></div></div></div>
+      </div>
+    </section>
+
+    <section class="card money-row">
+      <div><div class="money-label">💰 UANG TABUNGAN</div><div class="money-value" id="money">Rp 500.000</div></div>
+      <div class="money-note">Kerja untuk mendapat uang.<br>Belanja dengan bijak!</div>
+    </section>
+
+    <section class="card">
+      <div class="day-row">
+        <div><div class="eyebrow">Perjalanan hidup</div><div class="day-number" id="dayLabel">Hari 1 · Senin</div></div>
+        <div><div class="eyebrow" style="text-align:right;margin-bottom:7px">Aksi tersisa</div><div class="action-pips" id="actionPips"><i class="pip used"></i><i class="pip used"></i></div></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="section-title">PILIH AKTIVITAS <small>Setiap aktivitas = 1 aksi</small></h2>
+      <div class="actions">
+        <button class="action-btn work" data-action="work"><span class="action-icon">💼</span><strong>Bekerja</strong><small>+ uang · + pengalaman<br>Energi −20</small></button>
+        <button class="action-btn study" data-action="study"><span class="action-icon">📚</span><strong>Belajar</strong><small>+ pengetahuan<br>Biaya Rp 25.000</small></button>
+        <button class="action-btn social" data-action="social"><span class="action-icon">🧋</span><strong>Bersosialisasi</strong><small>+ kebahagiaan<br>Biaya Rp 20.000</small></button>
+        <button class="action-btn exercise" data-action="exercise"><span class="action-icon">🏃</span><strong>Olahraga</strong><small>+ kebugaran · + kesehatan<br>Energi −25</small></button>
+        <button class="action-btn eat" data-action="eat"><span class="action-icon">🍜</span><strong>Makan</strong><small>+ kenyang · + energi<br>Biaya Rp 15.000</small></button>
+        <button class="action-btn rest" data-action="rest"><span class="action-icon">🎮</span><strong>Hiburan</strong><small>+ kebahagiaan · + energi<br>Biaya Rp 10.000</small></button>
+      </div>
+      <div class="bottom-buttons">
+        <button class="main-btn" id="sleepBtn">🌙 TIDUR & LANJUT HARI</button>
+        <button class="sub-btn" id="shareBtn">↗ BAGIKAN GAME</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="section-title">CATATAN HARIAN <small>Aktivitas terakhirmu</small></h2>
+      <div class="log" id="log" aria-live="polite"></div>
+    </section>
+    <p class="footer">LIFE.SIM — Hidup virtual, pilihanmu sendiri.<br>Progress disimpan di browser perangkat ini.</p>
+  </main>
+
+  <div class="modal-backdrop" id="modalBackdrop" hidden>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-icon" id="modalIcon">🌟</div>
+      <h2 id="modalTitle">Selamat datang!</h2>
+      <p id="modalText">Mulailah perjalanan hidupmu.</p>
+      <button class="main-btn" id="modalButton">LANJUTKAN</button>
+    </section>
+  </div>
+
+  <script>
+  (() => {
+    'use strict';
+    const SAVE_KEY = 'lifeSimSave_v1';
+    const DAY_NAMES = ['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'];
+    const $ = (id) => document.getElementById(id);
+    const defaults = {
+      name: 'Alex', age: 18, day: 1, money: 500000,
+      health: 100, energy: 80, happy: 70, hunger: 75,
+      intel: 20, fitness: 20, xp: 0, education: 'SMA',
+      actions: 2, log: [], alive: true, lastEventDay: 0
+    };
+    let game = loadGame();
+    let modalCallback = null;
+
+    // Musik orisinal bergaya piano klasik. Audio baru dimulai setelah
+    // pemain menekan tombol musik, sesuai kebijakan autoplay browser.
+    let audioContext = null;
+    let masterGain = null;
+    let musicTimer = null;
+    let musicStep = 0;
+    let musicEnabled = false;
+
+    const melody = [
+      523.25,659.25,783.99,659.25,587.33,698.46,880.00,698.46,
+      659.25,783.99,987.77,783.99,698.46,880.00,1046.50,880.00,
+      783.99,698.46,659.25,587.33,523.25,587.33,659.25,523.25
+    ];
+    const bassLine = [130.81,174.61,196.00,146.83,130.81,196.00,174.61,196.00];
+
+    function setupAudio() {
+      if (audioContext) return true;
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return false;
+      audioContext = new AudioContextClass();
+      masterGain = audioContext.createGain();
+      masterGain.gain.value = 0.23;
+      masterGain.connect(audioContext.destination);
+      return true;
+    }
+
+    function pianoNote(frequency, duration = 0.34, volume = 0.12, startAt) {
+      if (!audioContext || !masterGain) return;
+      const start = startAt ?? audioContext.currentTime;
+      const envelope = audioContext.createGain();
+      envelope.gain.setValueAtTime(0.0001, start);
+      envelope.gain.exponentialRampToValueAtTime(Math.max(0.001, volume), start + 0.018);
+      envelope.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+      envelope.connect(masterGain);
+
+      const fundamental = audioContext.createOscillator();
+      fundamental.type = 'triangle';
+      fundamental.frequency.setValueAtTime(frequency, start);
+      fundamental.connect(envelope);
+      fundamental.start(start);
+      fundamental.stop(start + duration + 0.03);
+
+      // Harmonik lembut memberi karakter bunyi seperti piano/klavikord.
+      const overtoneGain = audioContext.createGain();
+      overtoneGain.gain.value = 0.17;
+      overtoneGain.connect(envelope);
+      const overtone = audioContext.createOscillator();
+      overtone.type = 'sine';
+      overtone.frequency.setValueAtTime(frequency * 2, start);
+      overtone.connect(overtoneGain);
+      overtone.start(start);
+      overtone.stop(start + duration + 0.03);
+    }
+
+    function playMusicStep() {
+      if (!musicEnabled || !audioContext) return;
+      const now = audioContext.currentTime;
+      const note = melody[musicStep % melody.length];
+      pianoNote(note, 0.31, 0.075, now);
+      if (musicStep % 3 === 0) {
+        const bass = bassLine[Math.floor(musicStep / 3) % bassLine.length];
+        pianoNote(bass, 0.82, 0.10, now);
+      } else if (musicStep % 3 === 2) {
+        pianoNote(note * 1.25, 0.24, 0.025, now);
+      }
+      musicStep = (musicStep + 1) % melody.length;
+    }
+
+    async function toggleMusic() {
+      const button = $('musicBtn');
+      if (musicEnabled) {
+        musicEnabled = false;
+        if (musicTimer) clearInterval(musicTimer);
+        musicTimer = null;
+        button.textContent = '♫ MUSIK OFF';
+        button.setAttribute('aria-pressed', 'false');
+        button.setAttribute('aria-label', 'Aktifkan musik klasik');
+        if (audioContext && masterGain) {
+          masterGain.gain.setTargetAtTime(0, audioContext.currentTime, 0.05);
+        }
+        return;
+      }
+      if (!setupAudio()) {
+        showModal('🔇', 'Audio tidak tersedia', 'Browser ini tidak mendukung pemutaran audio. Coba gunakan browser versi terbaru.');
+        return;
+      }
+      try {
+        await audioContext.resume();
+        masterGain.gain.setTargetAtTime(0.23, audioContext.currentTime, 0.08);
+        musicEnabled = true;
+        musicStep = 0;
+        button.textContent = '♫ MUSIK ON';
+        button.setAttribute('aria-pressed', 'true');
+        button.setAttribute('aria-label', 'Matikan musik klasik');
+        playMusicStep();
+        musicTimer = setInterval(playMusicStep, 390);
+      } catch (_) {
+        showModal('🔇', 'Musik belum bisa diputar', 'Coba tekan tombol musik sekali lagi.');
+      }
+    }
+
+    function playEffect(kind) {
+      if (!musicEnabled || !audioContext) return;
+      const sounds = {
+        action: [659.25, 783.99],
+        work: [392.00, 523.25, 659.25],
+        sleep: [523.25, 392.00, 329.63],
+        reward: [659.25, 783.99, 1046.50]
+      };
+      const notes = sounds[kind] || sounds.action;
+      const now = audioContext.currentTime;
+      notes.forEach((frequency, index) => {
+        pianoNote(frequency, 0.19, 0.055, now + index * 0.075);
+      });
+    }
+
+    function loadGame() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(SAVE_KEY));
+        return saved ? { ...defaults, ...saved } : { ...defaults, log: [] };
+      } catch (_) { return { ...defaults, log: [] }; }
+    }
+    function saveGame() {
+      try { localStorage.setItem(SAVE_KEY, JSON.stringify(game)); } catch (_) { addLog('⚠️','Penyimpanan browser tidak tersedia.'); }
+    }
+    function clamp(value) { return Math.max(0, Math.min(100, Math.round(value))); }
+    function moneyText(value) { return 'Rp ' + Math.max(0, value).toLocaleString('id-ID'); }
+    function addLog(icon, message) {
+      game.log.unshift({ icon, message, day: game.day });
+      game.log = game.log.slice(0, 14);
+      renderLog();
+    }
+    function renderLog() {
+      const target = $('log');
+      target.replaceChildren();
+      if (!game.log.length) {
+        const empty = document.createElement('div');
+        empty.className = 'log-item';
+        empty.textContent = 'Belum ada aktivitas. Pilih aktivitas pertamamu!';
+        target.appendChild(empty);
+        return;
+      }
+      game.log.forEach(entry => {
+        const row = document.createElement('div'); row.className = 'log-item';
+        const icon = document.createElement('span'); icon.className = 'log-icon'; icon.textContent = entry.icon;
+        const text = document.createElement('div');
+        const time = document.createElement('time'); time.textContent = 'HARI ' + entry.day;
+        const msg = document.createElement('span'); msg.textContent = entry.message;
+        text.append(time, msg); row.append(icon, text); target.appendChild(row);
+      });
+    }
+    function careerName() {
+      if (game.xp >= 180) return '🏆 Profesional sukses';
+      if (game.xp >= 100) return '💻 Karyawan senior';
+      if (game.xp >= 40) return '🧑‍💻 Karyawan junior';
+      if (game.xp > 0) return '🛠️ Pekerja paruh waktu';
+      return '🌱 Pencari kerja';
+    }
+    function render() {
+      $('playerName').textContent = game.name;
+      $('avatar').textContent = game.age >= 60 ? '🧓🏻' : game.age >= 30 ? '🧑🏻' : '🧑🏻';
+      $('jobTitle').textContent = careerName();
+      $('age').textContent = game.age + ' tahun';
+      $('education').textContent = game.education;
+      $('experience').textContent = game.xp + ' XP';
+      $('money').textContent = moneyText(game.money);
+      $('dayLabel').textContent = 'Hari ' + game.day + ' · ' + DAY_NAMES[(game.day - 1) % 7];
+      $('actionPips').replaceChildren();
+      for (let i = 0; i < 2; i++) { const pip = document.createElement('i'); pip.className = 'pip' + (i >= game.actions ? ' used' : ''); $('actionPips').appendChild(pip); }
+      const stats = ['health','energy','happy','hunger','intel','fitness'];
+      stats.forEach(key => { $(key + 'Value').textContent = game[key]; $(key + 'Bar').style.width = game[key] + '%'; });
+      document.querySelectorAll('[data-action]').forEach(btn => { btn.disabled = game.actions <= 0 || !game.alive || !canAfford(btn.dataset.action); });
+      $('sleepBtn').disabled = !game.alive;
+      renderLog();
+    }
+    function canAfford(action) {
+      const costs = { study:25000, social:20000, eat:15000, rest:10000 };
+      return game.money >= (costs[action] || 0);
+    }
+    function useAction() {
+      if (!game.alive) return false;
+      if (game.actions <= 0) { showModal('🌙','Aksi hari ini habis','Istirahat dan lanjutkan ke hari berikutnya.'); return false; }
+      game.actions--;
+      return true;
+    }
+    function activity(action) {
+      if (!game.alive || game.actions <= 0) return;
+      if (!canAfford(action)) { showModal('💸','Uang belum cukup','Kamu perlu bekerja dulu atau pilih aktivitas gratis.'); return; }
+      const specs = {
+        work: { energy:-20, hunger:-10, money:0, icon:'💼', message:'Kamu menyelesaikan pekerjaan.' },
+        study: { energy:-18, hunger:-10, money:-25000, intel:6, icon:'📚', message:'Kamu belajar hal baru. Pengetahuan meningkat!' },
+        social: { energy:-12, hunger:-8, money:-20000, happy:18, icon:'🧋', message:'Kamu bertemu teman dan merasa lebih bahagia.' },
+        exercise: { energy:-25, hunger:-15, fitness:7, health:3, happy:4, icon:'🏃', message:'Latihan selesai. Tubuhmu semakin bugar!' },
+        eat: { energy:8, hunger:30, money:-15000, health:1, icon:'🍜', message:'Kamu makan dengan lahap. Energi kembali!' },
+        rest: { energy:18, happy:12, money:-10000, icon:'🎮', message:'Kamu menikmati waktu luang.' }
+      };
+      const s = specs[action]; if (!s || !useAction()) return;
+      Object.keys(s).forEach(key => { if (['energy','hunger','intel','happy','fitness','health'].includes(key)) game[key] = clamp(game[key] + s[key]); });
+      if (action === 'work') {
+        const wage = 45000 + Math.floor(game.intel * 450);
+        game.money += wage; game.xp += 10;
+        s.message = 'Kamu bekerja dan mendapat ' + moneyText(wage) + '. Pengalaman kerja +10 XP.';
+      }
+      if (typeof s.money === 'number') game.money += s.money;
+      addLog(s.icon, s.message);
+      playEffect(action === 'work' ? 'work' : 'action');
+      checkEducation();
+      checkLife();
+      saveGame(); render();
+    }
+    function checkEducation() {
+      if (game.intel >= 50 && game.education === 'SMA') { game.education = 'Diploma'; addLog('🎓','Selamat! Kamu menyelesaikan pendidikan Diploma.'); }
+      if (game.intel >= 80 && game.education === 'Diploma') { game.education = 'Sarjana'; addLog('🎓','Keren! Kamu meraih gelar Sarjana.'); }
+    }
+    function checkLife() {
+      if (game.health <= 0) {
+        game.alive = false;
+        showModal('💔','Perjalanan berakhir','Kesehatanmu mencapai nol. Mulai kehidupan baru untuk mencoba strategi berbeda.', newLife);
+      }
+    }
+    function sleep() {
+      if (!game.alive) return;
+      const unused = game.actions;
+      game.actions = 2;
+      game.day++;
+      game.energy = clamp(game.energy + 48);
+      game.hunger = clamp(game.hunger - 13);
+      game.happy = clamp(game.happy - 2);
+      if (game.hunger < 25) { game.health = clamp(game.health - 9); addLog('🥀','Kamu tidur dalam keadaan lapar. Kesehatan menurun!'); }
+      else if (game.energy > 65 && game.hunger > 45) game.health = clamp(game.health + 2);
+      if ((game.day - 1) % 30 === 0) {
+        game.age++;
+        addLog('🎂','Selamat ulang tahun! Sekarang kamu berusia ' + game.age + ' tahun.');
+      }
+      addLog('🌙', 'Hari selesai. Kamu tidur dan memulihkan energi.' + (unused ? ' Ada ' + unused + ' aksi yang tidak digunakan.' : ''));
+      playEffect('sleep');
+      dailyEvent();
+      checkLife(); saveGame(); render();
+    }
+    function dailyEvent() {
+      if (game.day === game.lastEventDay) return;
+      game.lastEventDay = game.day;
+      const events = [
+        () => { game.money += 25000; addLog('🎁','Kamu mendapat hadiah kecil dari keluarga: Rp 25.000.'); },
+        () => { game.happy = clamp(game.happy + 8); addLog('🌤️','Cuaca cerah membuat suasana hatimu membaik.'); },
+        () => { game.money = Math.max(0, game.money - 15000); addLog('🧾','Ada tagihan kecil Rp 15.000 yang harus dibayar.'); },
+        () => { game.energy = clamp(game.energy + 8); addLog('☕','Kopi pagi membuatmu lebih bersemangat.'); },
+        () => { game.intel = clamp(game.intel + 2); addLog('💡','Kamu mendapat ide baru. Pengetahuan +2.'); }
+      ];
+      if (Math.random() < 0.38) events[Math.floor(Math.random() * events.length)]();
+    }
+    function showModal(icon, title, text, callback) {
+      $('modalIcon').textContent = icon; $('modalTitle').textContent = title; $('modalText').textContent = text;
+      $('modalBackdrop').hidden = false; modalCallback = callback || null;
+    }
+    function hideModal() { $('modalBackdrop').hidden = true; const cb = modalCallback; modalCallback = null; if (cb) cb(); }
+    function newLife() {
+      game = { ...defaults, log: [] };
+      addLog('🌱','Kehidupan baru dimulai. Buat pilihan terbaikmu!');
+      saveGame(); render();
+    }
+    async function shareGame() {
+      const shareData = { title:'Life Simulator', text:'Yuk main Life Simulator — bangun kehidupan virtualmu sendiri!', url:location.href };
+      try {
+        if (navigator.share) await navigator.share(shareData);
+        else if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(location.href);
+          showModal('🔗','Link disalin!','Tautan game sudah disalin. Kirim ke temanmu melalui WhatsApp atau aplikasi lain.');
+        } else {
+          showModal('🔗','Bagikan game','Salin alamat halaman ini dari bilah alamat browser, lalu kirim ke temanmu.');
+        }
+      } catch (err) { if (err.name !== 'AbortError') showModal('🔗','Bagikan game','Salin alamat halaman ini dari browser lalu kirim ke temanmu.'); }
+    }
+
+    document.querySelectorAll('[data-action]').forEach(btn => btn.addEventListener('click', () => activity(btn.dataset.action)));
+    $('sleepBtn').addEventListener('click', sleep);
+    $('shareBtn').addEventListener('click', shareGame);
+    $('musicBtn').addEventListener('click', toggleMusic);
+
+    // Hentikan musik saat halaman tersembunyi agar tidak boros baterai.
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && musicEnabled) {
+        if (musicTimer) clearInterval(musicTimer);
+        musicTimer = null;
+        if (audioContext && masterGain) masterGain.gain.setTargetAtTime(0, audioContext.currentTime, 0.05);
+      } else if (!document.hidden && musicEnabled && audioContext) {
+        masterGain.gain.setTargetAtTime(0.23, audioContext.currentTime, 0.08);
+        playMusicStep();
+        musicTimer = setInterval(playMusicStep, 390);
+      }
+    });
+    $('modalButton').addEventListener('click', hideModal);
+    $('modalBackdrop').addEventListener('click', e => { if (e.target === $('modalBackdrop') && !modalCallback) hideModal(); });
+
+    if (!game.log.length) addLog('🌱','Selamat datang! Ini hari pertama perjalanan hidupmu.');
+    saveGame(); render();
+  })();
+  </script>
+</body>
+</html>
